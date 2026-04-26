@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerShell Command Center - Manual Interactivo</title>
+    <style>
+        :root {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d30;
+            --bg-terminal: #0c0c0c;
+            --text-primary: #d4d4d4;
+            --text-secondary: #858585;
+            --accent-psblue: #0179cb;
+            --accent-cyan: #4fc1ff;
+            --accent-green: #4ec9b0;
+            --accent-yellow: #dcdcaa;
+            --accent-orange: #ce9178;
+            --accent-red: #f44747;
+            --border-color: #3e3e42;
+            --success: #4ec9b0;
+            --warning: #ffcc02;
+            --error: #f44747;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background-color: var(--bg-secondary);
+            padding: 15px 20px;
+            border-bottom: 2px solid var(--accent-psblue);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--accent-psblue);
+        }
+
+        .header-stats {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 350px;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .search-container {
+            position: sticky;
+            top: 0;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            border-radius: 4px;
+            transition: border-color 0.3s;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--accent-psblue);
+        }
+
+        .filter-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .filter-label {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            font-weight: bold;
+        }
+
+        .category-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .category-tag {
+            padding: 5px 12px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            font-size: 0.8em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .category-tag:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .category-tag.active {
+            background-color: var(--accent-psblue);
+            border-color: var(--accent-psblue);
+            color: white;
+        }
+
+        .commands-grid {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .command-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .command-card:hover {
+            border-color: var(--accent-cyan);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .command-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .command-name {
+            font-size: 1.1em;
+            color: var(--accent-cyan);
+            font-weight: bold;
+        }
+
+        .command-alias {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            background-color: var(--bg-primary);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .command-description {
+            font-size: 0.9em;
+            color: var(--text-primary);
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+
+        .command-category {
+            font-size: 0.75em;
+            color: var(--accent-yellow);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .terminal-panel {
+            height: 300px;
+            background-color: var(--bg-terminal);
+            border-top: 2px solid var(--accent-psblue);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .terminal-header {
+            padding: 10px 20px;
+            background-color: rgba(1, 121, 203, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .terminal-title {
+            font-size: 0.9em;
+            color: var(--accent-psblue);
+            font-weight: bold;
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .terminal-btn {
+            padding: 4px 12px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 0.8em;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: all 0.2s;
+        }
+
+        .terminal-btn:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .terminal-output {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+
+        .terminal-input-wrapper {
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .terminal-prompt {
+            color: var(--accent-green);
+            margin-right: 8px;
+            white-space: nowrap;
+        }
+
+        .terminal-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9em;
+            outline: none;
+        }
+
+        .output-line {
+            margin-bottom: 3px;
+            white-space: pre-wrap;
+        }
+
+        .output-line.error {
+            color: var(--error);
+        }
+
+        .output-line.success {
+            color: var(--success);
+        }
+
+        .output-line.warning {
+            color: var(--warning);
+        }
+
+        .output-line.info {
+            color: var(--accent-cyan);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            animation: slideUp 0.3s;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            color: var(--accent-cyan);
+        }
+
+        .modal-close {
+            font-size: 1.5em;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .detail-section {
+            margin-bottom: 25px;
+        }
+
+        .detail-label {
+            font-size: 0.9em;
+            color: var(--accent-yellow);
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .detail-syntax {
+            background-color: var(--bg-primary);
+            padding: 10px;
+            border-radius: 4px;
+            font-family: inherit;
+            color: var(--accent-orange);
+            margin-bottom: 10px;
+            overflow-x: auto;
+        }
+
+        .example-card {
+            background-color: var(--bg-primary);
+            border-left: 3px solid var(--accent-psblue);
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .example-code {
+            color: var(--accent-cyan);
+            font-family: inherit;
+            margin-bottom: 5px;
+        }
+
+        .example-description {
+            color: var(--text-secondary);
+            font-size: 0.85em;
+        }
+
+        .parameter-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .parameter-item {
+            display: flex;
+            gap: 10px;
+            padding: 8px;
+            background-color: var(--bg-primary);
+            border-radius: 4px;
+        }
+
+        .parameter-name {
+            color: var(--accent-cyan);
+            min-width: 120px;
+        }
+
+        .parameter-description {
+            color: var(--text-primary);
+            font-size: 0.9em;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--bg-primary);
+            border-top: 4px solid var(--accent-psblue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 4px 8px;
+            background-color: var(--accent-psblue);
+            border: none;
+            color: white;
+            font-size: 0.75em;
+            cursor: pointer;
+            border-radius: 3px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .command-card:hover .copy-btn {
+            opacity: 1;
+        }
+
+        .copy-btn:hover {
+            background-color: var(--accent-cyan);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+            background-color: var(--bg-primary);
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-value {
+            font-size: 1.2em;
+            color: var(--accent-cyan);
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 0.75em;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                position: absolute;
+                z-index: 100;
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .commands-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">📟 PowerShell Command Center</div>
+            <div class="header-stats">
+                <span id="command-count">Cargando comandos...</span>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <aside class="sidebar">
+                <div class="search-container">
+                    <input type="text" class="search-box" id="searchBox" placeholder="Buscar comandos, alias o descripciones...">
+                </div>
+
+                <div class="filter-section">
+                    <div class="filter-label">Categorías</div>
+                    <div class="category-filters" id="categoryFilters"></div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalCommands">0</div>
+                        <div class="stat-label">Total</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="filteredCommands">0</div>
+                        <div class="stat-label">Filtrados</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="sessionCommands">0</div>
+                        <div class="stat-label">Usados</div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="commands-grid" id="commandsGrid">
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+            </main>
+        </div>
+
+        <div class="terminal-panel">
+            <div class="terminal-header">
+                <div class="terminal-title">💻 Terminal PowerShell Simulada</div>
+                <div class="terminal-controls">
+                    <button class="terminal-btn" onclick="terminal.clear()">Clear</button>
+                    <button class="terminal-btn" onclick="terminal.reset()">Reset</button>
+                    <button class="terminal-btn" onclick="terminal.showHelp()">Ayuda</button>
+                </div>
+            </div>
+            <div class="terminal-output" id="terminalOutput"></div>
+            <div class="terminal-input-wrapper">
+                <span class="terminal-prompt">PS C:\Usuarios\Developer&gt;</span>
+                <input type="text" class="terminal-input" id="terminalInput" autocomplete="off" spellcheck="false">
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="commandModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle"></div>
+                <div class="modal-close" onclick="closeModal()">&times;</div>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // =============================================================================
+        // POWERCOMMAND - POWER SHELL COMMAND CENTER
+        // Archivo principal con CSS y JavaScript inline
+        // =============================================================================
+
+        // =============================================================================
+        // DATOS TEMPORALES - SERÁN REEMPLAZADOS POR commands-data.js
+        // =============================================================================
+        const TEMP_COMMANDS = [
+            {
+                name: "Get-Help",
+                alias: ["help", "man"],
+                category: "Sistema",
+                difficulty: "básico",
+                description: "Muestra información de ayuda sobre cmdlets y conceptos de PowerShell.",
+                syntax: "Get-Help [[-Name] <String>] [-Full] [-Examples] [-Parameter <String>] [<CommonParameters>]",
+                parameters: [
+                    { name: "-Name", description: "Nombre del cmdlet o concepto", required: false },
+                    { name: "-Full", description: "Muestra información completa", required: false },
+                    { name: "-Examples", description: "Muestra solo ejemplos", required: false }
+                ],
+                examples: [
+                    {
+                        code: "Get-Help Get-Process",
+                        description: "Muestra ayuda básica sobre Get-Process"
+                    },
+                    {
+                        code: "help Get-Service -Examples",
+                        description: "Muestra ejemplos de uso de Get-Service"
+                    }
+                ],
+                relatedCommands: ["Get-Command", "Update-Help"],
+                tags: ["ayuda", "documentación", "información"]
+            },
+            {
+                name: "Get-Command",
+                alias: ["gcm"],
+                category: "Sistema",
+                difficulty: "básico",
+                description: "Obtiene todos los cmdlets, funciones, aliases y ejecutables disponibles.",
+                syntax: "Get-Command [[-Name] <String[]>] [-CommandType <CommandTypes>] [-Module <String[]>] [<CommonParameters>]",
+                parameters: [
+                    { name: "-Name", description: "Nombre del comando", required: false },
+                    { name: "-CommandType", description: "Tipo de comando (Alias, Function, Cmdlet)", required: false }
+                ],
+                examples: [
+                    {
+                        code: "Get-Command",
+                        description: "Lista todos los comandos disponibles"
+                    },
+                    {
+                        code: "gcm -CommandType Cmdlet | Select-Object -First 10",
+                        description: "Muestra los primeros 10 cmdlets"
+                    }
+                ],
+                relatedCommands: ["Get-Help", "Get-Module"],
+                tags: ["descubrimiento", "comandos", "búsqueda"]
+            },
+            {
+                name: "Get-Process",
+                alias: ["gps", "ps"],
+                category: "Procesos",
+                difficulty: "básico",
+                description: "Obtiene los procesos en ejecución en el sistema local o remoto.",
+                syntax: "Get-Process [[-Name] <String[]>] [-Id <Int32[]>] [-ComputerName <String[]>] [<CommonParameters>]",
+                parameters: [
+                    { name: "-Name", description: "Nombre del proceso", required: false },
+                    { name: "-Id", description: "ID del proceso", required: false },
+                    { name: "-ComputerName", description: "Equipo remoto", required: false }
+                ],
+                examples: [
+                    {
+                        code: "Get-Process",
+                        description: "Muestra todos los procesos en ejecución"
+                    },
+                    {
+                        code: "gps -Name chrome",
+                        description: "Muestra todos los procesos de Chrome"
+                    },
+                    {
+                        code: "Get-Process | Sort-Object CPU -Descending | Select-Object -First 5",
+                        description: "Muestra los 5 procesos con mayor uso de CPU"
+                    }
+                ],
+                relatedCommands: ["Stop-Process", "Start-Process", "Get-Service"],
+                tags: ["procesos", "cpu", "memoria", "rendimiento"]
+            },
+            {
+                name: "Get-Service",
+                alias: ["gsv"],
+                category: "Servicios",
+                difficulty: "básico",
+                description: "Obtiene el estado de los servicios en el sistema.",
+                syntax: "Get-Service [[-Name] <String[]>] [-ComputerName <String[]>] [-DependentServices] [<CommonParameters>]",
+                parameters: [
+                    { name: "-Name", description: "Nombre del servicio", required: false },
+                    { name: "-ComputerName", description: "Equipo remoto", required: false }
+                ],
+                examples: [
+                    {
+                        code: "Get-Service",
+                        description: "Muestra todos los servicios"
+                    },
+                    {
+                        code: "gsv -Name spooler",
+                        description: "Muestra el servicio de cola de impresión"
+                    },
+                    {
+                        code: "Get-Service | Where-Object {$_.Status -eq 'Running'}",
+                        description: "Muestra solo servicios en ejecución"
+                    }
+                ],
+                relatedCommands: ["Start-Service", "Stop-Service", "Restart-Service"],
+                tags: ["servicios", "windows", "administración"]
+            },
+            {
+                name: "Get-ChildItem",
+                alias: ["gci", "dir", "ls"],
+                category: "Archivos",
+                difficulty: "básico",
+                description: "Obtiene los elementos y subdirectorios de una ubicación.",
+                syntax: "Get-ChildItem [[-Path] <String[]>] [-Filter <String>] [-Recurse] [-File] [-Directory] [<CommonParameters>]",
+                parameters: [
+                    { name: "-Path", description: "Ruta del directorio", required: false },
+                    { name: "-Filter", description: "Patrón de filtrado", required: false },
+                    { name: "-Recurse", description: "Busca recursivamente", required: false },
+                    { name: "-File", description: "Solo archivos", required: false },
+                    { name: "-Directory", description: "Solo directorios", required: false }
+                ],
+                examples: [
+                    {
+                        code: "Get-ChildItem",
+                        description: "Muestra contenido del directorio actual"
+                    },
+                    {
+                        code: "gci C:\\Windows -Filter *.log -Recurse",
+                        description: "Busca archivos .log recursivamente"
+                    },
+                    {
+                        code: "ls -File | Where-Object {$_.Length -gt 1MB}",
+                        description: "Muestra archivos mayores a 1MB"
+                    }
+                ],
+                relatedCommands: ["Set-Location", "New-Item", "Remove-Item"],
+                tags: ["archivos", "directorios", "explorador", "navegación"]
+            },
+            {
+                name: "Set-Location",
+                alias: ["cd", "sl"],
+                category: "Archivos",
+                difficulty: "básico",
+                description: "Cambia la ubicación actual a otra ubicación especificada.",
+                syntax: "Set-Location [[-Path] <String>] [-PassThru] [<CommonParameters>]",
+                parameters: [
+                    { name: "-Path", description: "Ruta de destino", required: false },
+                    { name: "-PassThru", description: "Retorna el nuevo directorio", required: false }
+                ],
+                examples: [
+                    {
+                        code: "Set-Location C:\\Users",
+                        description: "Cambia al directorio de usuarios"
+                    },
+                    {
+                        code: "cd ..",
+                        description: "Sube un nivel en la jerarquía"
+                    },
+                    {
+                        code: "cd $env:USERPROFILE",
+                        description: "Cambia al directorio del perfil de usuario"
+                    }
+                ],
+                relatedCommands: ["Get-Location", "Push-Location", "Pop-Location"],
+                tags: ["navegación", "directorios", "rutas"]
+            }
+        ];
+
+        // =============================================================================
+        // CLASE TERMINAL SIMULATOR
+        // =============================================================================
+        class TerminalSimulator {
+            constructor(outputId, inputId) {
+                this.output = document.getElementById(outputId);
+                this.input = document.getElementById(inputId);
+                this.history = [];
+                this.historyIndex = -1;
+                this.currentPath = 'C:\\Usuarios\\Developer';
+                this.commands = new Map();
+                this.init();
+            }
+
+            init() {
+                this.registerCommand('help', this.cmdHelp.bind(this), 'Muestra ayuda de comandos');
+                this.registerCommand('clear', this.cmdClear.bind(this), 'Limpia la terminal');
+                this.registerCommand('cls', this.cmdClear.bind(this), 'Limpia la terminal (alias)');
+                this.registerCommand('Get-Help', this.cmdGetHelp.bind(this), 'Muestra ayuda de comandos PowerShell');
+                this.registerCommand('help', this.cmdGetHelp.bind(this), 'Alias de Get-Help');
+                this.registerCommand('Get-Command', this.cmdGetCommand.bind(this), 'Busca comandos disponibles');
+                this.registerCommand('gcm', this.cmdGetCommand.bind(this), 'Alias de Get-Command');
+                this.registerCommand('Get-Process', this.cmdGetProcess.bind(this), 'Muestra procesos en ejecución');
+                this.registerCommand('gps', this.cmdGetProcess.bind(this), 'Alias de Get-Process');
+                this.registerCommand('ps', this.cmdGetProcess.bind(this), 'Alias de Get-Process');
+                this.registerCommand('Get-Service', this.cmdGetService.bind(this), 'Muestra servicios del sistema');
+                this.registerCommand('gsv', this.cmdGetService.bind(this), 'Alias de Get-Service');
+                this.registerCommand('Get-ChildItem', this.cmdGetChildItem.bind(this), 'Lista archivos y directorios');
+                this.registerCommand('gci', this.cmdGetChildItem.bind(this), 'Alias de Get-ChildItem');
+                this.registerCommand('dir', this.cmdGetChildItem.bind(this), 'Alias de Get-ChildItem');
+                this.registerCommand('ls', this.cmdGetChildItem.bind(this), 'Alias de Get-ChildItem');
+                this.registerCommand('Set-Location', this.cmdSetLocation.bind(this), 'Cambia el directorio actual');
+                this.registerCommand('cd', this.cmdSetLocation.bind(this), 'Alias de Set-Location');
+                this.registerCommand('sl', this.cmdSetLocation.bind(this), 'Alias de Set-Location');
+                this.registerCommand('Get-Location', this.cmdGetLocation.bind(this), 'Muestra el directorio actual');
+                this.registerCommand('pwd', this.cmdGetLocation.bind(this), 'Alias de Get-Location');
+                this.registerCommand('gl', this.cmdGetLocation.bind(this), 'Alias de Get-Location');
+                this.registerCommand('whoami', this.cmdWhoami.bind(this), 'Muestra el nombre del usuario actual');
+                this.registerCommand('date', this.cmdDate.bind(this), 'Muestra la fecha y hora actual');
+                this.registerCommand('Get-Date', this.cmdDate.bind(this), 'Alias de date');
+                this.registerCommand('echo', this.cmdEcho.bind(this), 'Muestra texto en la consola');
+                this.registerCommand('Write-Output', this.cmdEcho.bind(this), 'Alias de echo');
+                this.registerCommand('exit', this.cmdExit.bind(this), 'Cierra la sesión de terminal');
+                
+                this.setupEventListeners();
+                this.printWelcome();
+            }
+
+            registerCommand(name, handler, description = '') {
+                this.commands.set(name.toLowerCase(), { handler, description, name });
+            }
+
+            setupEventListeners() {
+                this.input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        this.executeCommand();
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        this.navigateHistory(-1);
+                    } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        this.navigateHistory(1);
+                    } else if (e.key === 'Tab') {
+                        e.preventDefault();
+                        this.autoComplete();
+                    }
+                });
+            }
+
+            executeCommand() {
+                const command = this.input.value.trim();
+                if (!command) return;
+
+                this.history.push(command);
+                this.historyIndex = this.history.length;
+                
+                this.print(`<span class="terminal-prompt">PS ${this.currentPath}&gt;</span> ${command}`, 'command');
+                
+                const parts = command.split(' ');
+                const cmdName = parts[0].toLowerCase();
+                const args = parts.slice(1);
+                
+                const cmd = this.commands.get(cmdName);
+                
+                if (cmd) {
+                    try {
+                        cmd.handler(args, command);
+                        this.updateSessionCommands();
+                    } catch (error) {
+                        this.print(`Error: ${error.message}`, 'error');
+                    }
+                } else {
+                    this.print(`El término '${parts[0]}' no se reconoce como nombre de un cmdlet, función, archivo de script o programa ejecutable.`, 'error');
+                    this.print(`Sugerencia: Usa 'Get-Command' para ver todos los comandos disponibles o 'help' para mostrar la ayuda.`, 'info');
+                }
+
+                this.input.value = '';
+            }
+
+            printWelcome() {
+                this.print('===========================================', 'info');
+                this.print('   PowerShell Command Center v1.0', 'info');
+                this.print('   Simulador Interactivo de PowerShell', 'info');
+                this.print('===========================================', 'info');
+                this.print('', 'info');
+                this.print('Comandos disponibles:', 'info');
+                this.print('  Get-Help, Get-Command, Get-Process, Get-Service', 'info');
+                this.print('  Get-ChildItem, Set-Location, Get-Location, whoami', 'info');
+                this.print('', 'info');
+                this.print('Usa el panel superior para buscar comandos y ver ejemplos.', 'info');
+                this.print('Luego pruébalos aquí en el simulador.', 'info');
+                this.print('', 'info');
+            }
+
+            print(message, type = 'normal') {
+                const line = document.createElement('div');
+                line.className = `output-line ${type}`;
+                line.innerHTML = message;
+                this.output.appendChild(line);
+                this.output.scrollTop = this.output.scrollHeight;
+            }
+
+            clear() {
+                this.output.innerHTML = '';
+            }
+
+            reset() {
+                this.clear();
+                this.history = [];
+                this.historyIndex = -1;
+                this.currentPath = 'C:\\Usuarios\\Developer';
+                this.printWelcome();
+            }
+
+            showHelp() {
+                this.print('Comandos disponibles en el simulador:', 'info');
+                this.commands.forEach((cmd, alias) => {
+                    if (cmd.name.toLowerCase() === alias) {
+                        this.print(`  ${cmd.name.padEnd(20)} - ${cmd.description}`, 'info');
+                    }
+                });
+            }
+
+            // Comandos del simulador
+            cmdHelp(args) {
+                this.showHelp();
+            }
+
+            cmdClear() {
+                this.clear();
+            }
+
+            cmdGetHelp(args) {
+                if (args.length === 0) {
+                    this.print('USO: Get-Help <Comando>', 'info');
+                    this.print('      Get-Help Get-Process', 'info');
+                    this.print('      Get-Help -Name Get-Service -Examples', 'info');
+                    return;
+                }
+
+                const commandName = args[0].replace(/^-/, '');
+                const command = PowerCommand.getCommand(commandName);
+                
+                if (command) {
+                    this.print(`NOMBRE`, 'info');
+                    this.print(`    ${command.name}`, 'normal');
+                    
+                    if (command.alias && command.alias.length > 0) {
+                        this.print(`ALIAS`, 'info');
+                        this.print(`    ${command.alias.join(', ')}`, 'normal');
+                    }
+
+                    this.print(`DESCRIPCIÓN`, 'info');
+                    this.print(`    ${command.description}`, 'normal');
+                    
+                    if (command.examples && command.examples.length > 0) {
+                        this.print(`EJEMPLOS`, 'info');
+                        command.examples.slice(0, 2).forEach((ex, i) => {
+                            this.print(`    Ejemplo ${i + 1}:`, 'info');
+                            this.print(`    ${ex.code}`, 'success');
+                            this.print(`    ${ex.description}`, 'normal');
+                        });
+                    }
+                } else {
+                    this.print(`No se encontró ayuda para '${commandName}'`, 'error');
+                }
+            }
+
+            cmdGetCommand(args) {
+                let commands = [...PowerCommand.allCommands];
+                
+                // Simular parámetros básicos
+                const typeIndex = args.indexOf('-CommandType');
+                if (typeIndex !== -1 && args[typeIndex + 1]) {
+                    const type = args[typeIndex + 1];
+                    commands = commands.filter(cmd => 
+                        cmd.category.toLowerCase() === type.toLowerCase() || 
+                        (type === 'Alias' && cmd.alias && cmd.alias.length > 0)
+                    );
+                }
+
+                if (args.length > 0 && !args[0].startsWith('-')) {
+                    const search = args[0].toLowerCase();
+                    commands = commands.filter(cmd => 
+                        cmd.name.toLowerCase().includes(search) ||
+                        (cmd.alias && cmd.alias.some(a => a.toLowerCase().includes(search)))
+                    );
+                }
+
+                if (commands.length === 0) {
+                    this.print('No se encontraron comandos.', 'warning');
+                    return;
+                }
+
+                this.print(`CommandType     Name                                Version    Source`, 'info');
+                this.print(`-----------     ----                                -------    ------`, 'info');
+                
+                commands.slice(0, 20).forEach(cmd => {
+                    const type = cmd.alias && cmd.alias.length > 0 ? 'Alias' : 'Cmdlet';
+                    const displayName = cmd.alias && cmd.alias.length > 0 ? cmd.alias[0] : cmd.name;
+                    this.logCommand(type, displayName.padEnd(35), 'Simulado'.padEnd(10), 'PowerCommand');
+                });
+                
+                if (commands.length > 20) {
+                    this.print(`... (${commands.length - 20} comandos más)`, 'info');
+                }
+            }
+
+            logCommand(...columns) {
+                this.print(columns.join(' '), 'normal');
+            }
+
+            cmdGetProcess(args) {
+                const now = new Date();
+                this.print('', 'normal');
+                this.print('Handles  NPM(K)    PM(K)      WS(K)     CPU(s)     Id  SI ProcessName', 'info');
+                this.print('-------  ------    -----      -----     ------     --  -- -----------', 'info');
+
+                const processes = [
+                    { name: 'chrome', id: '1234', cpu: '45.2', pm: '150,000', ws: '180,000' },
+                    { name: 'code', id: '5678', cpu: '12.5', pm: '80,000', ws: '95,000' },
+                    { name: 'powershell', id: '9101', cpu: '5.8', pm: '45,000', ws: '52,000' },
+                    { name: 'spotify', id: '1121', cpu: '3.2', pm: '70,000', ws: '85,000' },
+                    { name: 'System', id: '4', cpu: '0.0', pm: '120', ws: '8,000' }
+                ];
+
+                if (args.includes('-Name')) {
+                    const nameIndex = args.indexOf('-Name');
+                    const filter = args[nameIndex + 1];
+                    const filtered = processes.filter(p => p.name.includes(filter));
+                    filtered.forEach(p => this.printProcess(p));
+                } else {
+                    processes.forEach(p => this.printProcess(p));
+                }
+            }
+
+            printProcess(p) {
+                this.logCommand(
+                    '234'.padEnd(7),
+                    '12'.padEnd(8),
+                    p.pm.padEnd(9),
+                    p.ws.padEnd(10),
+                    p.cpu.padEnd(10),
+                    p.id.padEnd(4),
+                    '1'.padEnd(3),
+                    p.name
+                );
+            }
+
+            cmdGetService(args) {
+                this.print('Status   Name               DisplayName', 'info');
+                this.print('------   ----               -----------', 'info');
+
+                const services = [
+                    { name: 'W32Time', display: 'Servicio de hora de Windows', status: 'Running' },
+                    { name: 'Spooler', display: 'Cola de impresión', status: 'Running' },
+                    { name: 'WinDefend', display: 'Servicio de Antimalware de Windows', status: 'Running' },
+                    { name: 'wuauserv', display: 'Actualizaciones automáticas', status: 'Stopped' }
+                ];
+
+                services.forEach(s => {
+                    const statusColor = s.status === 'Running' ? 'success' : 'warning';
+                    this.print(`${s.status.padEnd(9)} ${s.name.padEnd(18)} ${s.display}`, statusColor);
+                });
+            }
+
+            cmdGetChildItem(args) {
+                const path = this.extractPath(args) || this.currentPath;
+                const showFiles = !args.includes('-Directory');
+                const showDirs = !args.includes('-File');
+                const recurse = args.includes('-Recurse');
+
+                this.print('', 'normal');
+                this.print(`    Directorio: ${path}`, 'info');
+                this.print('', 'normal');
+
+                if (showDirs) {
+                    this.print('Mode                 LastWriteTime         Length Name', 'info');
+                    this.print('----                 -------------         ------ ----', 'info');
+                    this.logCommand('d-----', '12/01/2025  10:30 AM', '', 'Desktop');
+                    this.logCommand('d-----', '12/01/2025  10:28 AM', '', 'Documents');
+                    this.logCommand('d-----', '12/01/2025  10:25 AM', '', 'Downloads');
+                    this.logCommand('d-----', '11/30/2025  09:15 AM', '', 'Projects');
+                }
+                
+                if (showFiles) {
+                    this.logCommand('-a----', '12/01/2025  09:45 AM', '15,234', 'notes.txt');
+                    this.logCommand('-a----', '11/30/2025  03:20 PM', '128,512', 'script.ps1');
+                    this.logCommand('-a----', '11/29/2025  01:10 PM', '45,789', 'data.csv');
+                }
+            }
+
+            cmdSetLocation(args) {
+                if (args.length === 0) {
+                    this.print('USO: Set-Location <Ruta>', 'info');
+                    return;
+                }
+
+                const newPath = args[0].replace(/"/g, '');
+                
+                // Simular cambio de directorio
+                if (newPath === '..' || newPath === '../') {
+                    this.currentPath = 'C:\\Usuarios';
+                } else if (newPath.startsWith('C:\\')) {
+                    this.currentPath = newPath;
+                } else if (newPath === '~' || newPath === '$env:USERPROFILE') {
+                    this.currentPath = 'C:\\Usuarios\\Developer';
+                } else {
+                    this.currentPath += `\\${newPath}`;
+                }
+
+                this.updatePrompt();
+            }
+
+            cmdGetLocation() {
+                this.print(this.currentPath, 'success');
+            }
+
+            cmdWhoami() {
+                this.print('developer\\usuario', 'success');
+            }
+
+            cmdDate() {
+                const now = new Date().toLocaleString('es-ES');
+                this.print(now, 'success');
+            }
+
+            cmdEcho(args) {
+                this.print(args.join(' '), 'normal');
+            }
+
+            cmdExit() {
+                this.print('Cerrando sesión de PowerShell...', 'warning');
+                setTimeout(() => {
+                    this.print('Sesión cerrada. Actualiza la página para reiniciar.', 'info');
+                    this.input.disabled = true;
+                }, 1000);
+            }
+
+            extractPath(args) {
+                const pathIndex = args.findIndex(arg => arg.includes('\\') || arg.includes('/'));
+                return pathIndex !== -1 ? args[pathIndex] : null;
+            }
+
+            updatePrompt() {
+                const prompt = document.querySelector('.terminal-prompt');
+                prompt.textContent = `PS ${this.currentPath}>`;
+            }
+
+            navigateHistory(direction) {
+                if (this.history.length === 0) return;
+                
+                this.historyIndex += direction;
+                
+                if (this.historyIndex < 0) {
+                    this.historyIndex = 0;
+                } else if (this.historyIndex > this.history.length) {
+                    this.historyIndex = this.history.length;
+                    this.input.value = '';
+                    return;
+                }
+
+                if (this.historyIndex < this.history.length) {
+                    this.input.value = this.history[this.historyIndex];
+                }
+            }
+
+            autoComplete() {
+                const partial = this.input.value.toLowerCase();
+                const matches = [...this.commands.keys()].filter(cmd => cmd.startsWith(partial));
+                
+                if (matches.length === 1) {
+                    this.input.value = matches[0];
+                } else if (matches.length > 1) {
+                    this.print(matches.join('    '), 'info');
+                }
+            }
+
+            updateSessionCommands() {
+                const count = parseInt(document.getElementById('sessionCommands').textContent);
+                document.getElementById('sessionCommands').textContent = count + 1;
+            }
+        }
+
+        // =============================================================================
+        // CLASE POWERCOMMAND - GESTOR PRINCIPAL
+        // =============================================================================
+        class PowerCommand {
+            static allCommands = [];
+            static filteredCommands = [];
+            static currentCategory = 'all';
+            static searchTerm = '';
+
+            static init() {
+                this.allCommands = TEMP_COMMANDS;
+                this.filteredCommands = [...this.allCommands];
+                this.setupEventListeners();
+                this.renderCategories();
+                this.renderCommands();
+                this.updateStats();
+                this.initTerminal();
+            }
+
+            static setupEventListeners() {
+                const searchBox = document.getElementById('searchBox');
+                searchBox.addEventListener('input', (e) => {
+                    this.searchTerm = e.target.value.toLowerCase();
+                    this.filterAndRender();
+                });
+
+                // Cerrar modal con ESC
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        closeModal();
+                    }
+                });
+
+                // Cerrar modal al hacer clic fuera
+                document.getElementById('commandModal').addEventListener('click', (e) => {
+                    if (e.target.id === 'commandModal') {
+                        closeModal();
+                    }
+                });
+            }
+
+            static getCommand(name) {
+                return this.allCommands.find(cmd => 
+                    cmd.name.toLowerCase() === name.toLowerCase() ||
+                    (cmd.alias && cmd.alias.some(a => a.toLowerCase() === name.toLowerCase()))
+                );
+            }
+
+            static renderCategories() {
+                const categories = ['all', ...new Set(this.allCommands.map(cmd => cmd.category))];
+                const container = document.getElementById('categoryFilters');
+                
+                container.innerHTML = categories.map(cat => 
+                    `<div class="category-tag ${cat === 'all' ? 'active' : ''}" data-category="${cat}">
+                        ${cat === 'all' ? 'Todos' : cat}
+                    </div>`
+                ).join('');
+
+                container.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('category-tag')) {
+                        document.querySelectorAll('.category-tag').forEach(tag => tag.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.currentCategory = e.target.dataset.category;
+                        this.filterAndRender();
+                    }
+                });
+            }
+
+            static filterAndRender() {
+                this.filteredCommands = this.allCommands.filter(cmd => {
+                    const matchesSearch = !this.searchTerm || 
+                        cmd.name.toLowerCase().includes(this.searchTerm) ||
+                        (cmd.alias && cmd.alias.some(a => a.toLowerCase().includes(this.searchTerm))) ||
+                        cmd.description.toLowerCase().includes(this.searchTerm) ||
+                        cmd.tags.some(tag => tag.toLowerCase().includes(this.searchTerm));
+                    
+                    const matchesCategory = this.currentCategory === 'all' || cmd.category === this.currentCategory;
+                    
+                    return matchesSearch && matchesCategory;
+                });
+
+                this.renderCommands();
+                this.updateStats();
+            }
+
+            static renderCommands() {
+                const grid = document.getElementById('commandsGrid');
+                
+                if (this.filteredCommands.length === 0) {
+                    grid.innerHTML = `
+                        <div class="empty-state">
+                            <h3>No se encontraron comandos</h3>
+                            <p>Intenta con otro término de búsqueda</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                grid.innerHTML = this.filteredCommands.map(cmd => {
+                    const aliasText = cmd.alias && cmd.alias.length > 0 ? `Alias: ${cmd.alias.join(', ')}` : '';
+                    return `
+                        <div class="command-card" onclick="PowerCommand.showCommandDetail('${cmd.name}')">
+                            <button class="copy-btn" onclick="event.stopPropagation(); copyCommand('${cmd.name}')">Copiar</button>
+                            <div class="command-header">
+                                <div class="command-name">${cmd.name}</div>
+                                ${aliasText ? `<div class="command-alias">${cmd.alias[0]}</div>` : ''}
+                            </div>
+                            <div class="command-description">${cmd.description}</div>
+                            <div class="command-category">${cmd.category} • ${cmd.difficulty}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            static updateStats() {
+                document.getElementById('totalCommands').textContent = this.allCommands.length;
+                document.getElementById('filteredCommands').textContent = this.filteredCommands.length;
+                document.getElementById('command-count').textContent = `${this.filteredCommands.length} comandos disponibles`;
+            }
+
+            static showCommandDetail(commandName) {
+                const command = this.getCommand(commandName);
+                if (!command) return;
+
+                const modal = document.getElementById('commandModal');
+                const title = document.getElementById('modalTitle');
+                const body = document.getElementById('modalBody');
+
+                title.textContent = command.name;
+                
+                const aliasSection = command.alias && command.alias.length > 0 ? `
+                    <div class="detail-section">
+                        <div class="detail-label">Alias</div>
+                        <div class="detail-syntax">${command.alias.join(', ')}</div>
+                    </div>
+                ` : '';
+
+                const paramsSection = command.parameters && command.parameters.length > 0 ? `
+                    <div class="detail-section">
+                        <div class="detail-label">Parámetros Principales</div>
+                        <div class="parameter-list">
+                            ${command.parameters.map(param => `
+                                <div class="parameter-item">
+                                    <div class="parameter-name">${param.name}</div>
+                                    <div class="parameter-description">${param.description} ${param.required ? '[Requerido]' : '[Opcional]'}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : '';
+
+                const examplesSection = command.examples && command.examples.length > 0 ? `
+                    <div class="detail-section">
+                        <div class="detail-label">Ejemplos</div>
+                        ${command.examples.map(example => `
+                            <div class="example-card">
+                                <button class="copy-btn" onclick="copyCommand('${example.code.replace(/'/g, "\\'")}')">Copiar</button>
+                                <div class="example-code">PS C:\\&gt; ${example.code}</div>
+                                <div class="example-description">${example.description}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : '';
+
+                const relatedSection = command.relatedCommands && command.relatedCommands.length > 0 ? `
+                    <div class="detail-section">
+                        <div class="detail-label">Comandos Relacionados</div>
+                        <div>${command.relatedCommands.map(cmd => 
+                            `<span style="color: var(--accent-cyan); cursor: pointer; margin-right: 10px;" onclick="PowerCommand.showCommandDetail('${cmd}')">${cmd}</span>`
+                        ).join('')}</div>
+                    </div>
+                ` : '';
+
+                body.innerHTML = `
+                    <div class="detail-section">
+                        <div class="detail-label">Descripción</div>
+                        <p>${command.description}</p>
+                    </div>
+                    
+                    <div class="detail-section">
+                        <div class="detail-label">Sintaxis</div>
+                        <div class="detail-syntax">${command.syntax}</div>
+                    </div>
+                    
+                    ${aliasSection}
+                    ${paramsSection}
+                    ${examplesSection}
+                    ${relatedSection}
+                    
+                    <div class="detail-section">
+                        <div class="detail-label">Etiquetas</div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                            ${command.tags.map(tag => 
+                                `<span style="padding: 4px 8px; background-color: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 12px; font-size: 0.85em;">${tag}</span>`
+                            ).join('')}
+                        </div>
+                    </div>
+                `;
+
+                modal.classList.add('show');
+            }
+
+            static initTerminal() {
+                window.terminal = new TerminalSimulator('terminalOutput', 'terminalInput');
+            }
+        }
+
+        // =============================================================================
+        // FUNCIONES GLOBALES
+        // =============================================================================
+        function closeModal() {
+            document.getElementById('commandModal').classList.remove('show');
+        }
+
+        function copyCommand(command) {
+            navigator.clipboard.writeText(command).then(() => {
+                // Mostrar feedback
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '¡Copiado!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 1500);
+            });
+        }
+
+        // =============================================================================
+        // INICIALIZACIÓN DE LA APLICACIÓN
+        // =============================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Iniciar con datos temporales
+            PowerCommand.init();
+
+            // Intentar cargar el archivo commands-data.js
+            const script = document.createElement('script');
+            script.src = 'commands-data.js';
+            script.onload = () => {
+                if (window.powerShellCommands && window.powerShellCommands.length > 0) {
+                    PowerCommand.allCommands = window.powerShellCommands;
+                    PowerCommand.filterAndRender();
+                    terminal.print('✅ Base de datos de comandos cargada exitosamente.', 'success');
+                }
+            };
+            script.onerror = () => {
+                terminal.print('⚠️  No se pudo cargar commands-data.js. Usando datos temporales.', 'warning');
+                terminal.print('   Ejecuta "Siguiente paso" para generar el archivo completo.', 'info');
+            };
+            
+            // Cargar después de un pequeño retraso para mostrar la carga inicial
+            setTimeout(() => document.head.appendChild(script), 500);
+        });
+    </script>
+</body>
+</html>
